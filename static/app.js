@@ -1,196 +1,410 @@
+﻿let monthlyChart;
+let voltageChart;
 
-let gridDisconnected = true;
 
-let history = {
-    labels: [],
-    solar: [],
-    load: []
-};
+// ---------------- SIDEBAR NAVIGATION ----------------
 
-let energyChart;
+document.querySelectorAll(".menu-item").forEach(item => {
 
-function setupChart() {
-    const ctx = document.getElementById("energyChart");
+    item.addEventListener("click", function () {
 
-    energyChart = new Chart(ctx, {
-        type: "line",
+        const sectionId =
+            this.getAttribute("data-section");
 
-        data: {
-            labels: history.labels,
+        const section =
+            document.getElementById(sectionId);
 
-            datasets: [
-                {
-                    label: "Solar Generation (kW)",
-                    data: history.solar,
-                    borderColor: "#e8ad35",
-                    backgroundColor: "rgba(232,173,53,0.1)",
-                    fill: true,
-                    tension: 0.35
-                },
-                {
-                    label: "Consumption (kW)",
-                    data: history.load,
-                    borderColor: "#27875a",
-                    backgroundColor: "rgba(39,135,90,0.1)",
-                    fill: true,
-                    tension: 0.35
-                }
-            ]
-        },
+        if (section) {
 
-        options: {
-            responsive: true,
-            maintainAspectRatio: true,
-            animation: false,
+            section.scrollIntoView({
+                behavior: "smooth"
+            });
 
-            scales: {
-                y: {
-                    beginAtZero: true
-                }
-            }
         }
-    });
-}
 
+        document
+            .querySelectorAll(".menu-item")
+            .forEach(menu => {
+                menu.classList.remove("active");
+            });
+
+        this.classList.add("active");
+
+    });
+
+});
+
+
+// ---------------- DASHBOARD ----------------
 
 async function updateDashboard() {
+
     try {
-        const response = await fetch("/api/dashboard");
 
-        if (!response.ok) {
-            throw new Error("API unavailable");
-        }
+        const response =
+            await fetch("/api/dashboard");
 
-        const data = await response.json();
+        const data =
+            await response.json();
+
+
+        // Main values
 
         document.getElementById("solar").textContent =
-            data.solar + " kW";
+            data.solar;
 
         document.getElementById("battery").textContent =
-            data.battery + "%";
+            data.battery;
 
         document.getElementById("load").textContent =
-            data.load + " kW";
+            data.load;
 
-        document.getElementById("fuel").textContent =
-            data.fuel + "%";
+        document.getElementById("voltage").textContent =
+            data.voltage;
+
+
+        // Energy section
+
+        document.getElementById("energySolar").textContent =
+            data.solar;
 
         document.getElementById("backup").textContent =
             data.backup_hours;
 
-        document.getElementById("critical").textContent =
-            data.critical_load + " kW";
+        document.getElementById("fuel").textContent =
+            data.fuel;
 
-        document.getElementById("battery-bar").style.width =
-            data.battery + "%";
 
-        document.getElementById("generator-status").textContent =
-            data.generator ? "Generator Active" : "Generator Standby";
+        // Panel information
 
-        document.getElementById("generator-label").textContent =
-            data.generator ? "Active" : "Standby";
+        document.getElementById("totalPanels").textContent =
+            data.total_panels;
 
-        document.getElementById("grid-label").textContent =
-            data.grid ? "Connected" : "Disconnected";
+        document.getElementById("activePanels").textContent =
+            `${data.active_panels} / ${data.total_panels}`;
 
-        document.getElementById("grid-status").textContent =
-            data.grid
-                ? "Normal grid supply restored."
-                : "Shelter operating on independent energy sources.";
+        document.getElementById("panelEfficiency").textContent =
+            `${data.panel_efficiency}%`;
 
-        document.getElementById("emergency-button").textContent =
-            data.grid ? "Simulate Grid Failure" : "Restore Grid";
+        document.getElementById("housingPanels").textContent =
+            `${data.active_panels} / ${data.total_panels}`;
 
-        document.getElementById("emergency-button").style.background =
-            data.grid ? "#bd513d" : "#286044";
 
-        document.getElementById("clock").textContent =
-            data.timestamp;
+        // Voltage
 
-        document.getElementById("updated").textContent =
-            "Last updated: " + data.timestamp;
+        document.getElementById("panelVoltage").textContent =
+            `${data.voltage} V`;
 
-        gridDisconnected = !data.grid;
 
-        // Update energy graph
-        history.labels.push(data.timestamp);
-        history.solar.push(data.solar);
-        history.load.push(data.load);
+        // Protection status
 
-        if (history.labels.length > 12) {
-            history.labels.shift();
-            history.solar.shift();
-            history.load.shift();
+        const status =
+            document.getElementById("protectionStatus");
+
+        const protectionBox =
+            document.getElementById("protectionBox");
+
+        const panelStatus =
+            document.getElementById("panelStatus");
+
+
+        status.textContent =
+            data.protection;
+
+        panelStatus.textContent =
+            data.protection;
+
+
+        protectionBox.classList.remove(
+            "warning",
+            "danger"
+        );
+
+
+        if (data.protection === "AUTO CUT-OFF") {
+
+            protectionBox.classList.add("danger");
+
+            status.style.color = "#c52d2d";
+
+            panelStatus.className =
+                "status red";
+
         }
 
-        energyChart.update();
+        else if (data.protection === "REGULATING") {
 
-        // Display recommendations
-        const container =
+            protectionBox.classList.add("warning");
+
+            status.style.color = "#d28713";
+
+            panelStatus.className =
+                "status orange";
+
+        }
+
+        else {
+
+            status.style.color = "#16824b";
+
+            panelStatus.className =
+                "status green";
+
+        }
+
+
+        // Recommendations
+
+        const recommendationBox =
             document.getElementById("recommendations");
 
-        container.innerHTML = "";
+        recommendationBox.innerHTML = "";
 
         data.recommendations.forEach(message => {
-            const item = document.createElement("div");
 
-            item.className = "recommendation";
+            const div =
+                document.createElement("div");
 
-            if (
-                message.includes("CRITICAL")
-            ) {
-                item.classList.add("critical");
-            } else if (
-                message.includes("WARNING")
-            ) {
-                item.classList.add("warning");
-            }
+            div.className =
+                "recommendation";
 
-            item.textContent = message;
+            div.textContent =
+                message;
 
-            container.appendChild(item);
+            recommendationBox.appendChild(div);
+
         });
 
-        document.getElementById("connection").textContent =
-            "● SYSTEM ONLINE";
-
-    } catch (error) {
-        document.getElementById("connection").textContent =
-            "● CONNECTION ERROR";
-
-        document.getElementById("connection").style.color =
-            "#d94d3f";
-
-        console.error(error);
     }
+
+    catch (error) {
+
+        console.error(
+            "Dashboard error:",
+            error
+        );
+
+    }
+
 }
 
 
-async function toggleEmergency() {
+// ---------------- RESET PROTECTION ----------------
 
-    const endpoint = gridDisconnected
-        ? "/api/grid/restore"
-        : "/api/emergency";
+document
+    .getElementById("resetProtection")
+    .addEventListener("click", async function () {
+
+        const response =
+            await fetch("/api/reset-protection");
+
+        const data =
+            await response.json();
+
+        alert(data.message);
+
+        updateDashboard();
+
+    });
+
+
+// ---------------- MONTHLY CHART ----------------
+
+async function loadMonthlyChart() {
 
     try {
-        const response = await fetch(endpoint);
 
-        if (!response.ok) {
-            throw new Error("Could not change grid status");
-        }
+        const response =
+            await fetch("/api/monthly");
 
-        await updateDashboard();
+        const data =
+            await response.json();
 
-    } catch (error) {
-        console.error(error);
-        alert("Unable to update grid status.");
+
+        const ctx =
+            document
+                .getElementById("monthlyChart")
+                .getContext("2d");
+
+
+        monthlyChart =
+            new Chart(ctx, {
+
+                type: "bar",
+
+                data: {
+
+                    labels: data.months,
+
+                    datasets: [
+
+                        {
+
+                            label:
+                                "Solar Production (kWh)",
+
+                            data:
+                                data.production,
+
+                            borderWidth: 1
+
+                        }
+
+                    ]
+
+                },
+
+                options: {
+
+                    responsive: true,
+
+                    maintainAspectRatio: false,
+
+                    scales: {
+
+                        y: {
+
+                            beginAtZero: true
+
+                        }
+
+                    }
+
+                }
+
+            });
+
     }
+
+    catch (error) {
+
+        console.error(
+            "Monthly chart error:",
+            error
+        );
+
+    }
+
 }
 
 
-// Start dashboard
-setupChart();
+// ---------------- VOLTAGE CHART ----------------
+
+async function loadVoltageChart() {
+
+    try {
+
+        const response =
+            await fetch("/api/voltage");
+
+        const data =
+            await response.json();
+
+
+        const ctx =
+            document
+                .getElementById("voltageChart")
+                .getContext("2d");
+
+
+        voltageChart =
+            new Chart(ctx, {
+
+                type: "line",
+
+                data: {
+
+                    labels: data.time,
+
+                    datasets: [
+
+                        {
+
+                            label:
+                                "System Voltage (V)",
+
+                            data:
+                                data.voltage,
+
+                            fill: true,
+
+                            tension: 0.35,
+
+                            borderWidth: 3
+
+                        },
+
+                        {
+
+                            label:
+                                "Safety Limit (245 V)",
+
+                            data:
+                                data.time.map(
+                                    () => 245
+                                ),
+
+                            borderDash:
+                                [8, 6],
+
+                            fill: false,
+
+                            borderWidth: 2
+
+                        }
+
+                    ]
+
+                },
+
+                options: {
+
+                    responsive: true,
+
+                    maintainAspectRatio: false,
+
+                    scales: {
+
+                        y: {
+
+                            min: 210,
+
+                            max: 255
+
+                        }
+
+                    }
+
+                }
+
+            });
+
+    }
+
+    catch (error) {
+
+        console.error(
+            "Voltage chart error:",
+            error
+        );
+
+    }
+
+}
+
+
+// ---------------- START ----------------
+
 updateDashboard();
 
-// Refresh readings every 3 seconds
-setInterval(updateDashboard, 3000);
+loadMonthlyChart();
+
+loadVoltageChart();
+
+
+// Update dashboard every 5 seconds
+
+setInterval(
+    updateDashboard,
+    5000
+);
