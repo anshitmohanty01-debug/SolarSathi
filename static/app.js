@@ -1,6 +1,13 @@
 ﻿let monthlyChart;
 let voltageChart;
 
+function setText(id, value) {
+    const el = document.getElementById(id);
+    if (el) {
+        el.textContent = value;
+    }
+}
+
 
 // ---------------- SIDEBAR NAVIGATION ----------------
 
@@ -50,50 +57,30 @@ async function updateDashboard() {
 
         // Main values
 
-        document.getElementById("solar").textContent =
-            data.solar;
-
-        document.getElementById("battery").textContent =
-            data.battery;
-
-        document.getElementById("load").textContent =
-            data.load;
-
-        document.getElementById("voltage").textContent =
-            data.voltage;
+        setText("solar", data.solar);
+        setText("battery", data.battery);
+        setText("load", data.load);
+        setText("voltage", data.voltage);
 
 
         // Energy section
 
-        document.getElementById("energySolar").textContent =
-            data.solar;
-
-        document.getElementById("backup").textContent =
-            data.backup_hours;
-
-        document.getElementById("fuel").textContent =
-            data.fuel;
+        setText("energySolar", data.solar);
+        setText("backup", data.backup_hours);
+        setText("fuel", data.fuel);
 
 
         // Panel information
 
-        document.getElementById("totalPanels").textContent =
-            data.total_panels;
-
-        document.getElementById("activePanels").textContent =
-            `${data.active_panels} / ${data.total_panels}`;
-
-        document.getElementById("panelEfficiency").textContent =
-            `${data.panel_efficiency}%`;
-
-        document.getElementById("housingPanels").textContent =
-            `${data.active_panels} / ${data.total_panels}`;
+        setText("totalPanels", data.total_panels);
+        setText("activePanels", `${data.active_panels} / ${data.total_panels}`);
+        setText("panelEfficiency", `${data.panel_efficiency}%`);
+        setText("housingPanels", `${data.active_panels} / ${data.total_panels}`);
 
 
         // Voltage
 
-        document.getElementById("panelVoltage").textContent =
-            `${data.voltage} V`;
+        setText("panelVoltage", `${data.voltage} V`);
 
 
         // Protection status
@@ -108,47 +95,43 @@ async function updateDashboard() {
             document.getElementById("panelStatus");
 
 
-        status.textContent =
-            data.protection;
+        if (status) {
+            status.textContent = data.protection;
+        }
 
-        panelStatus.textContent =
-            data.protection;
+        if (panelStatus) {
+            panelStatus.textContent = data.protection;
+        }
 
 
-        protectionBox.classList.remove(
-            "warning",
-            "danger"
-        );
+        if (protectionBox) {
+            protectionBox.classList.remove(
+                "warning",
+                "danger"
+            );
+        }
 
 
         if (data.protection === "AUTO CUT-OFF") {
 
-            protectionBox.classList.add("danger");
-
-            status.style.color = "#c52d2d";
-
-            panelStatus.className =
-                "status red";
+            if (protectionBox) protectionBox.classList.add("danger");
+            if (status) status.style.color = "#c52d2d";
+            if (panelStatus) panelStatus.className = "status red";
 
         }
 
         else if (data.protection === "REGULATING") {
 
-            protectionBox.classList.add("warning");
-
-            status.style.color = "#d28713";
-
-            panelStatus.className =
-                "status orange";
+            if (protectionBox) protectionBox.classList.add("warning");
+            if (status) status.style.color = "#d28713";
+            if (panelStatus) panelStatus.className = "status orange";
 
         }
 
         else {
 
-            status.style.color = "#16824b";
-
-            panelStatus.className =
-                "status green";
+            if (status) status.style.color = "#16824b";
+            if (panelStatus) panelStatus.className = "status green";
 
         }
 
@@ -158,22 +141,26 @@ async function updateDashboard() {
         const recommendationBox =
             document.getElementById("recommendations");
 
-        recommendationBox.innerHTML = "";
+        if (recommendationBox && Array.isArray(data.recommendations)) {
 
-        data.recommendations.forEach(message => {
+            recommendationBox.innerHTML = "";
 
-            const div =
-                document.createElement("div");
+            data.recommendations.forEach(message => {
 
-            div.className =
-                "recommendation";
+                const div =
+                    document.createElement("div");
 
-            div.textContent =
-                message;
+                div.className =
+                    "recommendation";
 
-            recommendationBox.appendChild(div);
+                div.textContent =
+                    message;
 
-        });
+                recommendationBox.appendChild(div);
+
+            });
+
+        }
 
     }
 
@@ -191,9 +178,12 @@ async function updateDashboard() {
 
 // ---------------- RESET PROTECTION ----------------
 
-document
-    .getElementById("resetProtection")
-    .addEventListener("click", async function () {
+const resetProtectionBtn =
+    document.getElementById("resetProtection");
+
+if (resetProtectionBtn) {
+
+    resetProtectionBtn.addEventListener("click", async function () {
 
         const response =
             await fetch("/api/reset-protection");
@@ -207,12 +197,19 @@ document
 
     });
 
+}
+
 
 // ---------------- MONTHLY CHART ----------------
 
 async function loadMonthlyChart() {
 
     try {
+
+        const canvas =
+            document.getElementById("monthlyChart");
+
+        if (!canvas) return;
 
         const response =
             await fetch("/api/monthly");
@@ -222,9 +219,7 @@ async function loadMonthlyChart() {
 
 
         const ctx =
-            document
-                .getElementById("monthlyChart")
-                .getContext("2d");
+            canvas.getContext("2d");
 
 
         monthlyChart =
@@ -294,6 +289,11 @@ async function loadVoltageChart() {
 
     try {
 
+        const canvas =
+            document.getElementById("voltageChart");
+
+        if (!canvas) return;
+
         const response =
             await fetch("/api/voltage");
 
@@ -302,9 +302,7 @@ async function loadVoltageChart() {
 
 
         const ctx =
-            document
-                .getElementById("voltageChart")
-                .getContext("2d");
+            canvas.getContext("2d");
 
 
         voltageChart =
